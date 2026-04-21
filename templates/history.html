@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+
+{% block title %}Prediction History - Student Performance Prediction{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1><i class="fas fa-history"></i> Prediction History</h1>
+            <p class="text-muted">View all predictions made by the system.</p>
+        </div>
+        <div class="gap-2 d-flex">
+            <button class="btn btn-primary" id="downloadBtn" onclick="downloadReport()">
+                <i class="fas fa-download"></i> Download Report
+            </button>
+            <button class="btn btn-danger" id="clearBtn" onclick="clearAllData()">
+                <i class="fas fa-trash"></i> Clear Data
+            </button>
+        </div>
+    </div>
+
+    <!-- Prediction Statistics -->
+    <div class="row gap-3 mb-4">
+        <div class="col-md-3">
+            <div class="stat-box">
+                <div class="stat-icon">
+                    <i class="fas fa-crystal-ball"></i>
+                </div>
+                <div class="stat-value" id="totalPred">0</div>
+                <div class="stat-title">Total Predictions</div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="stat-box">
+                <div class="stat-icon text-success">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+                <div class="stat-value" id="passPred">0</div>
+                <div class="stat-title">Pass Predictions</div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="stat-box">
+                <div class="stat-icon text-danger">
+                    <i class="fas fa-times-circle"></i>
+                </div>
+                <div class="stat-value" id="failPred">0</div>
+                <div class="stat-title">Fail Predictions</div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="stat-box">
+                <div class="stat-icon">
+                    <i class="fas fa-percent"></i>
+                </div>
+                <div class="stat-value" id="avgConf">-</div>
+                <div class="stat-title">Avg Confidence</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Predictions Table -->
+    <div class="card">
+        <div class="card-header">
+            <i class="fas fa-table"></i> All Predictions
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Student Name</th>
+                            <th>Gender</th>
+                            <th>Age</th>
+                            <th>Study Hours</th>
+                            <th>Attendance %</th>
+                            <th>Previous Score</th>
+                            <th>Prediction</th>
+                            <th>Confidence</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody id="predictionsTableBody">
+                        <tr>
+                            <td colspan="9" class="text-center text-muted py-5">
+                                <i class="fas fa-database" style="font-size: 2rem; opacity: 0.3;"></i>
+                                <p class="mt-3">No predictions yet. <a href="{{ url_for('predict_page') }}">Make a
+                                        prediction</a></p>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Export Information -->
+    <div class="card mt-4">
+        <div class="card-header">
+            <i class="fas fa-file-download"></i> Export & Data Management
+        </div>
+        <div class="card-body">
+            <p><strong>Download Report:</strong> Export all predictions as a CSV file for further analysis in Excel or
+                other tools.</p>
+            <p><strong>Clear Data:</strong> Remove all stored data from the database (cannot be undone).</p>
+
+            <div class="alert alert-info mt-3">
+                <i class="fas fa-info-circle"></i>
+                <strong>Tip:</strong> Download your report before clearing data to maintain records.
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Update statistics function
+    function updatePredictionStats(predictions) {
+        const totalPred = predictions.length;
+        const passPred = predictions.filter(p => p.prediction && p.prediction.toLowerCase() === 'yes').length;
+        const failPred = predictions.filter(p => p.prediction && p.prediction.toLowerCase() === 'no').length;
+
+        const avgConf = totalPred > 0
+            ? (predictions.reduce((sum, p) => sum + (p.confidence || 0), 0) / totalPred).toFixed(2)
+            : 0;
+
+        document.getElementById('totalPred').textContent = totalPred;
+        document.getElementById('passPred').textContent = passPred;
+        document.getElementById('failPred').textContent = failPred;
+        document.getElementById('avgConf').textContent = totalPred > 0 ? avgConf + '%' : '-';
+    }
+
+    // Load predictions on page load
+    document.addEventListener('DOMContentLoaded', function () {
+        const tableBody = document.getElementById('predictionsTableBody');
+
+        fetch('/api/predictions')
+            .then(response => response.json())
+            .then(data => {
+                if (data.success && data.data.length > 0) {
+                    updatePredictionStats(data.data);
+
+                    tableBody.innerHTML = data.data.map(pred => `
+                        <tr>
+                            <td><strong>${pred.student_name}</strong></td>
+                            <td>${pred.gender}</td>
+                            <td>${pred.age}</td>
+                            <td>${pred.study_hours_per_week}</td>
+                            <td>${pred.attendance_rate}%</td>
+                            <td>${pred.previous_score}</td>
+                            <td>
+                                <span class="badge badge-${pred.prediction && pred.prediction.toLowerCase() === 'yes' ? 'success' : 'danger'}">
+                                    ${pred.prediction}
+                                </span>
+                            </td>
+                            <td>${pred.confidence ? pred.confidence.toFixed(2) : 'N/A'}%</td>
+                            <td>${new Date(pred.predicted_at).toLocaleDateString()}</td>
+                        </tr>
+                    `).join('');
+                }
+            })
+            .catch(error => console.error('Error loading predictions:', error));
+    });
+</script>
+{% endblock %}

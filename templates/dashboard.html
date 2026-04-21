@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Student Performance Prediction{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1><i class="fas fa-tachometer-alt"></i> Dashboard</h1>
+            <p class="text-muted">Welcome back! Here's your system overview.</p>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="stats-grid">
+        <!-- Total Students -->
+        <div class="stat-box">
+            <div class="stat-icon">
+                <i class="fas fa-users"></i>
+            </div>
+            <div class="stat-value">{{ stats.students.total_students }}</div>
+            <div class="stat-title">Total Students</div>
+        </div>
+
+        <!-- Model Accuracy -->
+        <div class="stat-box">
+            <div class="stat-icon">
+                <i class="fas fa-brain"></i>
+            </div>
+            <div class="stat-value">
+                {% if training_stats.accuracy %}
+                {{ "%.2f"|format(training_stats.accuracy * 100) }}%
+                {% else %}
+                -
+                {% endif %}
+            </div>
+            <div class="stat-title">Model Accuracy</div>
+        </div>
+
+        <!-- Total Predictions -->
+        <div class="stat-box">
+            <div class="stat-icon">
+                <i class="fas fa-crystal-ball"></i>
+            </div>
+            <div class="stat-value">{{ stats.predictions.total_predictions }}</div>
+            <div class="stat-title">Total Predictions</div>
+        </div>
+
+        <!-- Model Status -->
+        <div class="stat-box">
+            <div class="stat-icon">
+                <i class="fas fa-check-circle"></i>
+            </div>
+            <div class="stat-value">
+                {% if training_stats.trained_date %}
+                <span class="badge bg-success">Ready</span>
+                {% else %}
+                <span class="badge bg-warning">Not Trained</span>
+                {% endif %}
+            </div>
+            <div class="stat-title">Model Status</div>
+        </div>
+    </div>
+
+    <!-- Main Dashboard Content -->
+    <div class="row gap-3">
+        <!-- Pass/Fail Distribution -->
+        <div class="col-lg-6">
+            <div class="chart-card">
+                <h5><i class="fas fa-chart-pie"></i> Pass/Fail Distribution</h5>
+                <div class="chart-container">
+                    <canvas id="passFailChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistics Table -->
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-info-circle"></i> Dataset Statistics
+                </div>
+                <div class="card-body">
+                    <table class="table table-sm table-borderless">
+                        <tr>
+                            <td><strong>Total Students</strong></td>
+                            <td class="text-end">{{ stats.students.total_students }}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Pass Count</strong></td>
+                            <td class="text-end">
+                                <span class="badge bg-success">
+                                    {{ stats.students.pass_fail_distribution.get('Yes', 0) }}
+                                </span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><strong>Fail Count</strong></td>
+                            <td class="text-end">
+                                <span class="badge bg-danger">
+                                    {{ stats.students.pass_fail_distribution.get('No', 0) }}
+                                </span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><strong>Avg Previous Score</strong></td>
+                            <td class="text-end">
+                                {% if stats.students.averages.avg_previous %}
+                                {{ "%.2f"|format(stats.students.averages.avg_previous) }}
+                                {% else %}
+                                -
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><strong>Avg Final Score</strong></td>
+                            <td class="text-end">
+                                {% if stats.students.averages.avg_final %}
+                                {{ "%.2f"|format(stats.students.averages.avg_final) }}
+                                {% else %}
+                                -
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><strong>Avg Attendance</strong></td>
+                            <td class="text-end">
+                                {% if stats.students.averages.avg_attendance %}
+                                {{ "%.2f"|format(stats.students.averages.avg_attendance) }}%
+                                {% else %}
+                                -
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><strong>Avg Study Hours</strong></td>
+                            <td class="text-end">
+                                {% if stats.students.averages.avg_study_hours %}
+                                {{ "%.2f"|format(stats.students.averages.avg_study_hours) }}
+                                {% else %}
+                                -
+                                {% endif %}
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Model Training Status -->
+    <div class="row gap-3 mt-4">
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-cog"></i> Model Status
+                </div>
+                <div class="card-body">
+                    {% if training_stats.trained_date %}
+                    <div class="alert alert-success" role="alert">
+                        <i class="fas fa-check-circle"></i> Model Trained
+                    </div>
+                    <ul class="list-unstyled">
+                        <li><strong>Accuracy:</strong> {{ "%.2f"|format(training_stats.accuracy * 100) }}%</li>
+                        <li><strong>Precision:</strong> {{ "%.2f"|format(training_stats.precision * 100) }}%</li>
+                        <li><strong>Recall:</strong> {{ "%.2f"|format(training_stats.recall * 100) }}%</li>
+                        <li><strong>Trained Date:</strong> {{ training_stats.trained_date }}</li>
+                    </ul>
+                    <a href="{{ url_for('train_page') }}" class="btn btn-sm btn-primary mt-3">
+                        <i class="fas fa-sync"></i> Retrain Model
+                    </a>
+                    {% else %}
+                    <div class="alert alert-warning" role="alert">
+                        <i class="fas fa-exclamation-triangle"></i> Model Not Trained
+                    </div>
+                    <p class="text-muted">The machine learning model has not been trained yet.</p>
+                    <a href="{{ url_for('train_page') }}" class="btn btn-sm btn-primary">
+                        <i class="fas fa-brain"></i> Train Model
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-rocket"></i> Quick Actions
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="{{ url_for('upload_page') }}" class="btn btn-outline-primary">
+                            <i class="fas fa-upload"></i> Upload Dataset
+                        </a>
+                        <a href="{{ url_for('train_page') }}" class="btn btn-outline-primary">
+                            <i class="fas fa-brain"></i> Train Model
+                        </a>
+                        <a href="{{ url_for('predict_page') }}" class="btn btn-outline-primary">
+                            <i class="fas fa-magic"></i> Make Prediction
+                        </a>
+                        <a href="{{ url_for('visualize_page') }}" class="btn btn-outline-primary">
+                            <i class="fas fa-chart-bar"></i> View Analytics
+                        </a>
+                        <a href="{{ url_for('history_page') }}" class="btn btn-outline-primary">
+                            <i class="fas fa-history"></i> View History
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Load charts on page load
+    document.addEventListener('DOMContentLoaded', function () {
+        loadDashboardCharts();
+    });
+</script>
+{% endblock %}

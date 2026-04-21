@@ -1,0 +1,243 @@
+{% extends "base.html" %}
+
+{% block title %}Visualizations - Student Performance Prediction{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <!-- Page Header -->
+    <div class="mb-4">
+        <h1><i class="fas fa-chart-bar"></i> Data Analytics & Visualizations</h1>
+        <p class="text-muted">Explore visual representations of model performance and data insights.</p>
+    </div>
+
+    <!-- Model Accuracy Chart -->
+    <div class="row gap-3">
+        <div class="col-lg-6">
+            <div class="chart-card">
+                <h5><i class="fas fa-percentage"></i> Model Performance Metrics</h5>
+                <div class="chart-container">
+                    <canvas id="accuracyChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Confusion Matrix -->
+        <div class="col-lg-6">
+            <div class="chart-card">
+                <h5><i class="fas fa-th"></i> Confusion Matrix</h5>
+                <div id="confusionMatrixDiv" class="d-flex justify-content-center">
+                    {% if training_stats.confusion_matrix %}
+                    <div style="overflow-x: auto;">
+                        <table class="confusion-matrix">
+                            <tr>
+                                <th colspan="2">Confusion Matrix</th>
+                            </tr>
+                            <tr>
+                                <th>Actual \ Predicted</th>
+                                <th>Fail (0)</th>
+                                <th>Pass (1)</th>
+                            </tr>
+                            <tr>
+                                <th>Fail (0)</th>
+                                <td class="tn">{{ training_stats.confusion_matrix[0][0] }}</td>
+                                <td class="fp">{{ training_stats.confusion_matrix[0][1] }}</td>
+                            </tr>
+                            <tr>
+                                <th>Pass (1)</th>
+                                <td class="fn">{{ training_stats.confusion_matrix[1][0] }}</td>
+                                <td class="tp">{{ training_stats.confusion_matrix[1][1] }}</td>
+                            </tr>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-muted text-center py-5">
+                        <p>Train the model to view confusion matrix</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Feature Importance -->
+    <div class="row gap-3 mt-3">
+        <div class="col-lg-12">
+            <div class="chart-card">
+                <h5><i class="fas fa-arrows-alt-v"></i> Feature Importance</h5>
+                <div class="chart-container">
+                    <canvas id="featureImportanceChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistics Summary -->
+    <div class="row gap-3 mt-4">
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-database"></i> Dataset Summary
+                </div>
+                <div class="card-body">
+                    <table class="table table-sm">
+                        <tr>
+                            <td><strong>Total Students</strong></td>
+                            <td class="text-end">{{ stats.students.total_students }}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Pass Count</strong></td>
+                            <td class="text-end">
+                                <span class="badge bg-success">
+                                    {{ stats.students.pass_fail_distribution.get('Yes', 0) }}
+                                </span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><strong>Fail Count</strong></td>
+                            <td class="text-end">
+                                <span class="badge bg-danger">
+                                    {{ stats.students.pass_fail_distribution.get('No', 0) }}
+                                </span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><strong>Pass Rate</strong></td>
+                            <td class="text-end">
+                                {% if stats.students.total_students > 0 %}
+                                {{ "%.2f"|format((stats.students.pass_fail_distribution.get('Yes', 0) /
+                                stats.students.total_students) * 100) }}%
+                                {% else %}
+                                N/A
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><strong>Avg Previous Score</strong></td>
+                            <td class="text-end">
+                                {% if stats.students.averages.avg_previous %}
+                                {{ "%.2f"|format(stats.students.averages.avg_previous) }}
+                                {% else %}
+                                N/A
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><strong>Avg Final Score</strong></td>
+                            <td class="text-end">
+                                {% if stats.students.averages.avg_final %}
+                                {{ "%.2f"|format(stats.students.averages.avg_final) }}
+                                {% else %}
+                                N/A
+                                {% endif %}
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-graduation-cap"></i> Model Summary
+                </div>
+                <div class="card-body">
+                    <table class="table table-sm">
+                        <tr>
+                            <td><strong>Algorithm</strong></td>
+                            <td class="text-end">Random Forest</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Accuracy</strong></td>
+                            <td class="text-end">
+                                {% if training_stats.accuracy %}
+                                <span class="badge bg-success">
+                                    {{ "%.2f"|format(training_stats.accuracy * 100) }}%
+                                </span>
+                                {% else %}
+                                Not Trained
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><strong>Precision</strong></td>
+                            <td class="text-end">
+                                {% if training_stats.precision %}
+                                {{ "%.2f"|format(training_stats.precision * 100) }}%
+                                {% else %}
+                                -
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><strong>Recall</strong></td>
+                            <td class="text-end">
+                                {% if training_stats.recall %}
+                                {{ "%.2f"|format(training_stats.recall * 100) }}%
+                                {% else %}
+                                -
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><strong>Training Date</strong></td>
+                            <td class="text-end small">
+                                {% if training_stats.trained_date %}
+                                {{ training_stats.trained_date }}
+                                {% else %}
+                                Not trained
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><strong>Total Predictions</strong></td>
+                            <td class="text-end">{{ stats.predictions.total_predictions }}</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pass/Fail Distribution -->
+    <div class="row gap-3 mt-4">
+        <div class="col-lg-6">
+            <div class="chart-card">
+                <h5><i class="fas fa-chart-pie"></i> Pass/Fail Distribution</h5>
+                <div class="chart-container">
+                    <canvas id="passFailChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-book"></i> How to Read These Charts
+                </div>
+                <div class="card-body small">
+                    <h6><i class="fas fa-chart-bar"></i> Model Performance Metrics</h6>
+                    <p>Shows accuracy, precision, and recall - key indicators of model quality.</p>
+
+                    <h6 class="mt-3"><i class="fas fa-th"></i> Confusion Matrix</h6>
+                    <p>Shows True Positives (TP), True Negatives (TN), False Positives (FP), and False Negatives (FN).
+                    </p>
+
+                    <h6 class="mt-3"><i class="fas fa-arrows-alt-v"></i> Feature Importance</h6>
+                    <p>Shows which features have the most influence on the prediction outcome.</p>
+
+                    <h6 class="mt-3"><i class="fas fa-chart-pie"></i> Pass/Fail Distribution</h6>
+                    <p>Shows the balance between students who passed and failed in the dataset.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Load charts when page loads
+    document.addEventListener('DOMContentLoaded', function () {
+        loadTrainingCharts();
+    });
+</script>
+{% endblock %}

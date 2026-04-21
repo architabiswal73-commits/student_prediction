@@ -1,0 +1,16 @@
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Virtual environments
+.venv/
+venv/
+
+# Local runtime artifacts
+database.db
+models/model.pkl
+dataset/uploaded_data.csv
+
+# OS/editor artifacts
+.DS_Store
+Thumbs.db
